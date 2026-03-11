@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sumatif 2 B. Indonesia - SDN 002</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #27ae60; --danger: #e74c3c; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .container { max-width: 1100px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .hidden { display: none; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
+        .timer { font-size: 24px; font-weight: bold; color: var(--danger); background: #fee; padding: 10px 20px; border-radius: 8px; border: 2px solid var(--danger); }
+        .main-quiz { display: grid; grid-template-columns: 1fr 300px; gap: 30px; }
+        .question-box { background: #fafafa; padding: 25px; border-radius: 12px; border: 1px solid #ddd; min-height: 450px; }
+        .narasi-box { background: #fffbe6; padding: 20px; border-left: 5px solid #f1c40f; margin-bottom: 20px; line-height: 1.6; font-size: 15px; border-radius: 0 8px 8px 0; }
+        .option-item { display: block; padding: 12px; margin: 10px 0; background: white; border: 2px solid #eee; border-radius: 8px; cursor: pointer; }
+        .option-item:hover { border-color: var(--accent); background: #f0fff0; }
+        textarea { width: 100%; height: 150px; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
+        .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 15px; }
+        .nav-num { width: 100%; aspect-ratio: 1; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; background: var(--danger); }
+        .nav-num.answered { background: var(--accent); }
+        .nav-num.active { outline: 3px solid #3498db; transform: scale(1.1); }
+        .btn { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-start { background: var(--accent); color: white; width: 100%; font-size: 18px; }
+        .btn-finish { background: var(--primary); color: white; width: 100%; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="screen-login" style="text-align:center; max-width: 400px; margin: auto;">
+        <h2 style="color: var(--primary);">Sumatif 2 Bahasa Indonesia</h2>
+        <p>SDN 002 Sangatta Utara - Kelas 5</p>
+        <input type="text" id="input-nama" placeholder="Nama Lengkap Siswa" style="width:100%; padding:12px; margin:10px 0; border-radius:8px; border:1px solid #ddd;">
+        <input type="text" id="input-kelas" placeholder="Kelas" style="width:100%; padding:12px; margin:10px 0; border-radius:8px; border:1px solid #ddd;">
+        <button class="btn btn-start" onclick="mulaiUjian()">Mulai Ujian</button>
+    </div>
+
+    <div id="screen-quiz" class="hidden">
+        <div class="header">
+            <div><b id="display-nama" style="font-size:18px;"></b> | <small id="display-kelas"></small></div>
+            <div class="timer" id="timer">60:00</div>
+        </div>
+        <div class="main-quiz">
+            <div>
+                <div id="q-container" class="question-box"></div>
+                <div style="margin-top:20px; display:flex; justify-content: space-between;">
+                    <button class="btn" style="background:#888; color:white;" onclick="navSoal(-1)">Kembali</button>
+                    <button class="btn" style="background:#888; color:white;" onclick="navSoal(1)">Lanjut</button>
+                </div>
+            </div>
+            <div class="nav-sidebar">
+                <h4 style="margin:0">Nomor Soal</h4>
+                <div id="nav-grid" class="nav-grid"></div>
+                <button class="btn btn-finish" onclick="validasiSelesai()">Kirim Jawaban</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-result" class="hidden" style="text-align:center;">
+        <h2 id="msg-status">Mengirim data ke Excel Guru...</h2>
+        <div style="font-size: 80px; font-weight: bold; color: var(--accent);" id="final-score">0</div>
+        <p>Jawaban Anda sudah masuk ke rekap utama guru. Terima kasih!</p>
+    </div>
+</div>
+
+<script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxTfpn98oG5Qg8N15u0JUEX99gqLN-6VknvxR-WitGDqKKhzPlfItNTLTNLOD4sDM02/exec";
+
+    const narasiDinda = `
+        <div class="narasi-box">
+            <b>TEKS NARASI: BROSUR MUSEUM</b><br>
+            Dinda berencana mengajak keluarganya berwisata ke Museum Sejarah Nasional pada hari Minggu besok. Berikut adalah potongan informasi dari brosur tersebut:<br><br>
+            <b>MUSEUM SEJARAH NASIONAL</b><br>
+            • <b>Jam Operasional:</b><br>
+            &nbsp;&nbsp;&nbsp;* Selasa - Jumat: 08.00 - 15.00 WIB<br>
+            &nbsp;&nbsp;&nbsp;* Sabtu - Minggu: 09.00 - 17.00 WIB<br>
+            &nbsp;&nbsp;&nbsp;* (Senin & Libur Nasional: Tutup)<br>
+            • <b>Harga Tiket:</b><br>
+            &nbsp;&nbsp;&nbsp;* Dewasa: Rp25.000<br>
+            &nbsp;&nbsp;&nbsp;* Anak-anak (< 12 tahun): Rp10.000<br>
+            &nbsp;&nbsp;&nbsp;* Pelajar/Mahasiswa (menunjukkan kartu): Rp15.000<br>
+            • <b>Aturan Pengunjung:</b><br>
+            &nbsp;&nbsp;&nbsp;* Dilarang membawa makanan dan minuman ke dalam galeri.<br>
+            &nbsp;&nbsp;&nbsp;* Dilarang menggunakan lampu kilat (flash) saat memotret.<br>
+            • <b>Kontak Layanan: 0812-3456-7890</b>
+        </div>`;
+
+    const dataSoal = [
+        // 1-20: PILIHAN GANDA
+        { q: "Penulisan nama peristiwa sejarah yang benar adalah...", o: ["proklamasi kemerdekaan Indonesia", "Proklamasi kemerdekaan Indonesia", "Proklamasi Kemerdekaan Indonesia", "Proklamasi Kemerdekaan indonesia"], k: 2, t: 'pg' },
+        { q: "Kalimat berikut yang menggunakan huruf kapital secara tepat adalah...", o: ["Perang Diponegoro terjadi di pulau Jawa.", "Perang Diponegoro terjadi di Pulau jawa.", "perang diponegoro terjadi di Pulau Jawa.", "Perang Diponegoro terjadi di Pulau Jawa."], k: 3, t: 'pg' },
+        { q: "Sultan Hasanuddin adalah pahlawan dari Makassar. Penulisan 'Makassar' benar karena...", o: ["Nama jabatan", "Nama tempat/geografi", "Nama suku", "Awal kalimat"], k: 1, t: 'pg' },
+        { q: "Penulisan angka awal kalimat yang benar adalah...", o: ["50 orang hadir.", "Lima puluh orang hadir.", "50 Orang hadir.", "Lima Puluh orang hadir."], k: 1, t: 'pg' },
+        { q: "Penulisan bilangan tingkat yang benar adalah...", o: ["Abad ke 20", "Abad ke-20", "Abad ke20", "Abad-ke 20"], k: 1, t: 'pg' },
+        { q: "Tiga perempat bagian kue. Penulisan 'tiga perempat' benar karena...", o: ["Tengah kalimat", "Bilangan pecahan huruf", "Jumlah banyak", "Angka"], k: 1, t: 'pg' },
+        { q: "Ayo, kita jaga persatuan bangsa! Kalimat perintah...", o: ["Larangan", "Harapan", "Ajakan", "Permintaan"], k: 2, t: 'pg' },
+        { q: "Hendaknya kalian selalu ingat jasa pahlawan. Kalimat perintah...", o: ["Harapan", "Larangan", "Ajakan", "Suruhan"], k: 0, t: 'pg' },
+        { q: "Jangan sekali-kali meninggalkan sejarah! Bermaksud...", o: ["Mengajak", "Melarang", "Berdoa", "Meminta izin"], k: 1, t: 'pg' },
+        { q: "Teknik membaca scanning dilakukan untuk...", o: ["Membaca pelan", "Mencari ide pokok", "Mencari info spesifik cepat", "Membaca nyaring"], k: 2, t: 'pg' },
+        { q: "Mencari 'jam operasional' di brosur menggunakan teknik...", o: ["Intensif", "Scanning", "Nyaring", "Puisi"], k: 1, t: 'pg' },
+        { q: "Ciri utama teks pengumuman yang baik adalah...", o: ["Bahasa kiasan", "Singkat, jelas, informatif", "Cerita masa lalu", "Banyak gambar"], k: 1, t: 'pg' },
+        { q: "Penerima pengumuman disebut...", o: ["Judul", "Isi", "Sasaran", "Penutup"], k: 2, t: 'pg' },
+        { q: "Penulisan tanggal sejarah yang benar adalah...", o: ["17 agustus 1945", "17 Agustus 1945", "17-8-1945", "17 AGUSTUS 1945"], k: 1, t: 'pg' },
+        { q: "Mana kalimat perintah larangan?", o: ["Marilah merdeka!", "Dilarang menginjak rumput!", "Semoga hujan.", "Tolong ambilkan penggaris."], k: 1, t: 'pg' },
+        { q: "Bilangan satu kata ditulis dengan...", o: ["Angka", "Huruf", "Kapital", "Romawi"], k: 1, t: 'pg' },
+        { q: "Scanning tidak cocok untuk...", o: ["Harga tiket", "Nomor telepon", "Nama lokasi", "Alur cerita novel"], k: 3, t: 'pg' },
+        { q: "Mohon tenang, ujian sedang berlangsung. Unsur...", o: ["Ajakan", "Larangan halus", "Harapan", "Cerita"], k: 1, t: 'pg' },
+        { q: "Nama pembuat pengumuman di bagian...", o: ["Atas judul", "Dalam isi", "Bawah/akhir", "Lampiran"], k: 2, t: 'pg' },
+        { q: "Penggunaan angka luas wilayah yang tepat...", o: ["Luas dua puluh", "Luas 20 meter persegi", "Luas dua 0 meter", "Luas dua-puluh meter"], k: 1, t: 'pg' },
+
+        // 21-25: ISIAN
+        { q: "Perbaiki kalimat: 'perang paderi dipimpin oleh tuanku imam bonjol di sumatra barat.'", t: 'is' },
+        { q: "Angka 1.500.000 jika ditulis kombinasi huruf adalah...", t: 'is' },
+        { q: "Buatlah satu contoh kalimat perintah harapan!", t: 'is' },
+        { q: "Teknik membaca cepat cari kata kunci disebut teknik...", t: 'is' },
+        { q: "Sebutkan 3 struktur utama teks pengumuman!", t: 'is' },
+
+        // 26-30: ESSAI UMUM
+        { q: "Salin kembali teks berikut dengan kapital yang benar: 'pada tanggal 10 november 1945, rakyat surabaya berjuang melawan sekutu.'", t: 'es' },
+        { q: "Tuliskan aturan kapan kita harus menulis bilangan menggunakan huruf dan kapan menggunakan angka!", t: 'es' },
+        { q: "Buatlah masing-masing satu kalimat perintah tema Kebersihan (Ajakan dan Larangan)!", t: 'es' },
+        { q: "Sebutkan 4 informasi spesifik yang bisa ditemukan dengan teknik scanning pada brosur wisata!", t: 'es' },
+        { q: "Buatlah teks pengumuman singkat tentang 'Lomba Baca Puisi'!", t: 'es' },
+
+        // NOMOR 31: SOAL NARASI KHUSUS
+        { 
+            t: 'es', 
+            n: true, 
+            q: `<b>Pertanyaan (Gunakan Teknik Scanning):</b><br><br>
+                1. Jika Dinda berangkat pada hari Minggu, pukul berapa museum tersebut mulai dibuka?<br>
+                2. Berapa biaya yang harus dibayar jika Dinda membawa adiknya yang berusia 8 tahun?<br>
+                3. Ke nomor manakah Dinda harus menghubungi untuk bertanya fasilitas kursi roda?<br>
+                4. Apa aturan yang harus ditaati Dinda jika ia ingin mengambil foto di dalam museum?<br>
+                5. Mengapa teknik scanning lebih cocok digunakan Dinda daripada teknik membaca biasa?`,
+            info: "Tuliskan jawaban nomor 1-5 secara urut di kotak bawah ini."
+        }
+    ];
+
+    let jawabanSiswa = {};
+    let currentIndex = 0;
+    let waktu = 3600;
+
+    function mulaiUjian() {
+        if(!document.getElementById('input-nama').value || !document.getElementById('input-kelas').value) return alert("Isi Nama & Kelas!");
+        document.getElementById('display-nama').innerText = document.getElementById('input-nama').value;
+        document.getElementById('display-kelas').innerText = "Kelas: " + document.getElementById('input-kelas').value;
+        document.getElementById('screen-login').classList.add('hidden');
+        document.getElementById('screen-quiz').classList.remove('hidden');
+        renderNav();
+        tampilSoal(0);
+        setInterval(() => {
+            waktu--;
+            let m = Math.floor(waktu/60), s = waktu%60;
+            document.getElementById('timer').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+            if(waktu <= 0) hitungSkor();
+        }, 1000);
+    }
+
+    function renderNav() {
+        const grid = document.getElementById('nav-grid');
+        grid.innerHTML = '';
+        dataSoal.forEach((_, i) => {
+            const btn = document.createElement('button');
+            btn.innerText = i + 1;
+            btn.id = `nav-${i}`;
+            btn.className = 'nav-num';
+            btn.onclick = () => tampilSoal(i);
+            grid.appendChild(btn);
+        });
+    }
+
+    function tampilSoal(index) {
+        currentIndex = index;
+        const s = dataSoal[index];
+        let html = s.n ? narasiDinda : "";
+        html += `<h3>Soal Nomor ${index + 1}</h3><p style="font-size:17px;">${s.q}</p>`;
+
+        if(s.t === 'pg') {
+            html += s.o.map((o, i) => `
+                <label class="option-item">
+                    <input type="radio" name="ans" onchange="simpan(${index}, '${String.fromCharCode(65+i)}. ${o}')" ${jawabanSiswa[index] && jawabanSiswa[index].startsWith(String.fromCharCode(65+i)) ? 'checked' : ''}>
+                    ${String.fromCharCode(65+i)}. ${o}
+                </label>`).join('');
+        } else {
+            let placeholder = s.info || "Ketik jawaban Anda...";
+            html += `<textarea oninput="simpan(${index}, this.value)" placeholder="${placeholder}">${jawabanSiswa[index] || ''}</textarea>`;
+        }
+
+        document.getElementById('q-container').innerHTML = html;
+        document.querySelectorAll('.nav-num').forEach(el => el.classList.remove('active'));
+        document.getElementById(`nav-${index}`).classList.add('active');
+    }
+
+    function simpan(idx, val) {
+        jawabanSiswa[idx] = val;
+        if(val !== "") document.getElementById(`nav-${idx}`).classList.add('answered');
+    }
+
+    function navSoal(arah) {
+        let n = currentIndex + arah;
+        if(n >= 0 && n < dataSoal.length) tampilSoal(n);
+    }
+
+    function validasiSelesai() {
+        if(confirm("Kirim jawaban sekarang? Data akan masuk ke rekap guru.")) hitungSkor();
+    }
+
+    function hitungSkor() {
+        let skor = 0;
+        dataSoal.forEach((s, i) => {
+            if(s.t === 'pg' && jawabanSiswa[i] && jawabanSiswa[i].startsWith(String.fromCharCode(65 + s.k))) skor += 1;
+            else if(s.t !== 'pg' && jawabanSiswa[i]) skor += 2; 
+        });
+
+        document.getElementById('screen-quiz').classList.add('hidden');
+        document.getElementById('screen-result').classList.remove('hidden');
+        document.getElementById('final-score').innerText = skor;
+
+        fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify({
+                nama: document.getElementById('input-nama').value,
+                kelas: document.getElementById('input-kelas').value,
+                skor: skor,
+                jawabanSiswa: jawabanSiswa
+            })
+        }).then(() => {
+            document.getElementById('msg-status').innerText = "✅ Berhasil! Jawaban Anda sudah tersimpan di Excel Guru.";
+        });
+    }
+</script>
+</body>
+</html>
